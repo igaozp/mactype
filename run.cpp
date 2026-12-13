@@ -29,7 +29,6 @@
 #define _countof(array)		(sizeof(array) / sizeof((array)[0]))
 #endif
 
-#pragma comment(linker, "/subsystem:windows,5.0")
 #pragma comment(lib, "Kernel32.lib")
 #pragma comment(lib, "User32.lib")
 #pragma comment(lib, "Shell32.lib")

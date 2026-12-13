@@ -71,5 +71,6 @@ We have a detailed guide on how you can enable the registry mode manually in [wi
 How to build
 -------------
 
-Check how to build [document](https://github.com/snowie2000/mactype/blob/directwrite/doc/HOWTOBUILD.md)
+Run `pwsh -NoProfile -File .\build.ps1` to build Win32 and x64 Release.
+See the [build guide](./doc/HOWTOBUILD.md) for prerequisites and output paths.
 

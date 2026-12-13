@@ -1,72 +1,47 @@
-# How to build
+# Building MacType on Windows
 
- 1. **Compiler / IDE**
+## Prerequisites
 
-    Visual Studio 2019 with v142 toolkit has been tested and is working. Toolkits down to v120 should be able to compile the code, but be aware that the `_xp` ones might refuse to use the Windows 10 SDK.
+- Visual Studio 2022 or Build Tools 2022 with Desktop development with C++
+- MSVC v143 x86/x64 tools, C++ ATL for v143 (x86 and x64), and a Windows 10 or 11 SDK
+- Git for Windows and PowerShell 7 (`pwsh`)
+- Access to GitHub on the first build
 
- 2. **Dependencies**
+The build uses the Visual Studio Installer's `vswhere.exe` to locate MSBuild and the native toolchain. Run it from an ordinary PowerShell session at the repository root.
 
-    Mactype depends on
-     - [Freetype](https://www.freetype.org/download.html)
-       - For the lastest version of Mactype, a customized version of FreeType is required, which can be obtained from https://github.com/snowie2000/freetype    
-     - [EasyHook](http://easyhook.github.io/) / [Detours](https://github.com/microsoft/Detours)
-     - [IniParser (fork)](https://github.com/snowie2000/IniParser)
-     - [wow64ext (fork)](https://github.com/snowie2000/rewolf-wow64ext)
-     - Windows SDK (10.0.14393.0 or later)
+## Release builds
 
- 3. **Building dependencies**
+```powershell
+pwsh -NoProfile -File .\build.ps1
+```
 
-    - FreeType
+The default builds Win32 followed by x64. Choose one of these commands for a single architecture or a full rebuild.
 
-        Apply `glyph_to_bitmapex.diff` before building.
+```powershell
+pwsh -NoProfile -File .\build.ps1 -Platform Win32
+pwsh -NoProfile -File .\build.ps1 -Platform x64
+pwsh -NoProfile -File .\build.ps1 -Rebuild
+```
 
-        Always build multi-thread release.
+| Platform | Output directory | Core | Command-line launcher | Runtime dependency |
+| --- | --- | --- | --- | --- |
+| Win32 | `Release\` | `MacType.dll` | `macloader.exe` | `easyhk32.dll` |
+| x64 | `x64\Release\` | `MacType64.dll` | `macloader64.exe` | `easyhk64.dll` |
 
-        Remember to enable options you want in ftoptions.h
+The build produces native binaries and debug symbols. It does not install or launch MacType. The tray application, tuner, profiles and installer are outside this build.
 
-        Compile freetype as freetype.lib for x86 and freetype64.lib for x64
+After the first successful build you can open `gdipp.sln` in Visual Studio and build the corresponding **Release** platform directly. Debug, Infinality, Trace, static EasyHook and Detours-based core configurations have separate dependency requirements.
 
-        Static library is preferred, you are free to build freetype as independent dlls with better interchangeability but you will lose some compatibility in return, for some programs are delivered with their own copies of freetype which will conflict with your file.
+## Dependency layout
 
-        Set `FREETYPE_PATH` environment variable to root of freetype source.
+[build.ps1](../build.ps1) pins each repository to a commit. It reuses existing checkouts in `deps\src` and stops if a checkout points to another commit. Move that checkout aside before retrying if you need to preserve local work. Generated libraries go into `deps\lib`. No persistent environment variables are required.
 
-    - iniParser
+| Source | Use in the Release build |
+| --- | --- |
+| [FreeType fork](https://github.com/snowie2000/freetype) | Static library with the multithreaded runtime. The pinned source already includes `FT_Glyph_To_BitmapEx`. Do not apply `glyph_to_bitmapex.diff` again. |
+| [IniParser fork](https://github.com/snowie2000/IniParser) | Static configuration parser |
+| [EasyHook](https://github.com/EasyHook/EasyHook) | Native EasyHookDll project only. The core project copies the matching DLL into the output directory. |
+| [Microsoft Detours](https://github.com/microsoft/Detours) | Static library for the launcher, built with NMake |
+| [wow64ext fork](https://github.com/snowie2000/rewolf-wow64ext) | Static library for Win32 only |
 
-        Build as iniparser.lib and iniparser64.lib. Set `INI_PARSER_PATH` environment variable to root of IniParser project.
-
-    - wow64ext
-
-        Build as wow64ext.lib. x64 library is not required. Shared library also works if you prefer that.
-
-    - EasyHook
-
-        Only EasyHookDll project is required.
-
-        Build it as easyhook32.lib and easyhook64.lib, or get the binary distributions.
-
-        Dll filename is not important but you'd better give it a special name to avoid dll confliction as stated above. Do not forget to modify filename in `hook.cpp` of MacType.
-
-    - Detours
-
-        Since Microsoft Detours is now free and opensource, it is back to be supported and recommended.
-
-        Follow the official guide to build detours.lib and detours64.lib and put them in the root of MacType.
-
-        Detours lib are static libraries, so name confiction is not a thing.
-
-    - Windows SDK
-
-        Actually it's not something you need to build, but the installation is tricky.
-
-        One word to rule them all: download **ALL COMPONENTS**  in the installation list! Unless you want to waste several hours looking for these mysterious dependencies it pops to you. Don't worry, you will have a second chance to choose which component you want to install after download.
-
- 4. **Build**
-
-    Last but easiest step: Put all `.lib` files you built earlier into a `lib` folder in the root of MacType, click build and enjoy.
-
-## FAQ
-
-Q: Where are the sources of loader and tuner in the repo?
-
-A: I'm sorry, but they are still closed-source right now. Since you have the mactype source and will surely have a good understanding of how mactype works, I believe it's not a big challenge to write a loader for it.
-If you wrote a great loader or something else wonderful, please post an issue or a pull request. Hope we can make MacType better!
+For manual builds, `gdipp.vcxproj` respects existing `FREETYPE_PATH` and `INI_PARSER_PATH` overrides. The script explicitly selects the pinned sources. If Visual Studio and the script use different headers, check these two variables.

@@ -72,5 +72,5 @@ Windows 10 以降ではウィザードを使用したレジストリモードの
 ビルドのやり方
 -------------
 
-ビルドについては[ドキュメント](https://github.com/snowie2000/mactype/blob/directwrite/doc/HOWTOBUILD.md)をご確認ください。
+ビルドについては[ドキュメント](./doc/HOWTOBUILD.md)をご確認ください。
 
