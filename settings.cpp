@@ -377,10 +377,10 @@ float CGdippSettings::FastGetProfileFloat(LPCTSTR lpszSection, LPCTSTR lpszKey, 
 {
 	wstring names = wstring((LPTSTR)lpszSection) + _T("@") + wstring((LPTSTR)m_szexeName);
 	if (m_Config.IsPartExists(names.c_str()) && m_Config[names.c_str()].IsValueExists(lpszKey))
-		return m_Config[names.c_str()][lpszKey].ToDouble();
+		return static_cast<float>(m_Config[names.c_str()][lpszKey].ToDouble());
 	else
 	if (m_Config[lpszSection].IsValueExists(lpszKey))
-		return m_Config[lpszSection][lpszKey].ToDouble();
+		return static_cast<float>(m_Config[lpszSection][lpszKey].ToDouble());
 	else
 		return fDefault;
 }
@@ -406,12 +406,12 @@ float CGdippSettings::_GetFreeTypeProfileFloat(LPCTSTR lpszKey, float fDefault, 
 	{
 		names = wstring((LPTSTR)c_szGeneral) + _T("@") + wstring((LPTSTR)m_szexeName);
 		if (m_Config.IsPartExists(names.c_str()) && m_Config[names.c_str()].IsValueExists(lpszKey))
-			return m_Config[names.c_str()][lpszKey].ToDouble();
+			return static_cast<float>(m_Config[names.c_str()][lpszKey].ToDouble());
 		else
 		if (m_Config[c_szFreeType].IsValueExists(lpszKey))
-			return m_Config[c_szFreeType][lpszKey].ToDouble();
+			return static_cast<float>(m_Config[c_szFreeType][lpszKey].ToDouble());
 		if (m_Config[c_szGeneral].IsValueExists(lpszKey))
-			return m_Config[c_szGeneral][lpszKey].ToDouble();
+			return static_cast<float>(m_Config[c_szGeneral][lpszKey].ToDouble());
 		else
 			return fDefault;
 	}
@@ -423,7 +423,7 @@ float CGdippSettings::_GetFreeTypeProfileBoundFloat(LPCTSTR lpszKey, float fDefa
 	return Bound(ret, fMin, fMax);
 }
 
-DWORD CGdippSettings::FastGetProfileString(LPCTSTR lpszSection, LPCTSTR lpszKey, LPCTSTR lpszDefault, LPTSTR lpszRet, DWORD cch)
+size_t CGdippSettings::FastGetProfileString(LPCTSTR lpszSection, LPCTSTR lpszKey, LPCTSTR lpszDefault, LPTSTR lpszRet, DWORD cch)
 {
 	wstring names = wstring((LPTSTR)lpszSection) + _T("@") + wstring((LPTSTR)m_szexeName);
 	if (m_Config.IsPartExists(names.c_str()) && m_Config[names.c_str()].IsValueExists(lpszKey))
@@ -453,7 +453,7 @@ DWORD CGdippSettings::FastGetProfileString(LPCTSTR lpszSection, LPCTSTR lpszKey,
 }
 
 
-DWORD CGdippSettings::_GetFreeTypeProfileString(LPCTSTR lpszKey, LPCTSTR lpszDefault, LPTSTR lpszRet, DWORD cch, LPCTSTR lpszFile)
+size_t CGdippSettings::_GetFreeTypeProfileString(LPCTSTR lpszKey, LPCTSTR lpszDefault, LPTSTR lpszRet, DWORD cch, LPCTSTR lpszFile)
 {
 	wstring names = wstring((LPTSTR)c_szFreeType) + _T("@") + wstring((LPTSTR)m_szexeName);
 	if (m_Config.IsPartExists(names.c_str()) && m_Config[names.c_str()].IsValueExists(lpszKey))

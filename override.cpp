@@ -753,7 +753,7 @@ HFONT WINAPI IMPL_CreateFontIndirectExW(CONST ENUMLOGFONTEXDV *penumlfex)
 			AddToCachedFont(hf, (WCHAR*)penumlfex->elfEnumLogfontEx.elfLogFont.lfFaceName, (WCHAR *)lfOrg.lfFaceName);
 		}
 		//bypass = false;
-		TRACE(L"Create font %s handle %x\n", lfOrg.lfFaceName, (int)hf);
+		TRACE(L"Create font %s handle %p\n", lfOrg.lfFaceName, static_cast<void*>(hf));
 		return hf;
 }
 
@@ -1341,7 +1341,7 @@ ETO_TRY();
 	if (!hCurFont) {		// failed
 		ETO_THROW(ETOE_SETFONT);
 	}
-	TRACE(L"Draw text \"%s\", font=\"%s\", handle=%x\n", lpString, strFamilyName.c_str(), (int)hCurFont);
+	TRACE(L"Draw text \"%s\", font=\"%s\", handle=%p\n", lpString, strFamilyName.c_str(), static_cast<void*>(hCurFont));
 	if (!ORIG_GetObjectW(hCurFont, sizeof(LOGFONT), &lf)) {
 		ETO_THROW(ETOE_SETFONT);
 	}//30ms
@@ -1431,7 +1431,7 @@ ETO_TRY();
 		width-=FTInfo.xBase;	// increase width
 		FTInfo.x -= FTInfo.xBase;	// increase width for cursor
 		curPos.x+=FTInfo.xBase;	// change cursor position
-		for (int i=0;i<cbString;++i)
+		for (UINT i = 0; i < cbString; ++i)
 			FTInfo.Dx[i]-=FTInfo.xBase;	// modify the start position of painting
 	}
 

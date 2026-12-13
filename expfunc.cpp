@@ -1445,7 +1445,7 @@ LPWSTR ArrayToMultiSz(CArray<LPWSTR>& arr)
 	return pmsz;
 }
 
-bool AddPathEnv(CArray<LPWSTR>& arr, LPWSTR dir, int dirlen)
+bool AddPathEnv(CArray<LPWSTR>& arr, LPWSTR dir, size_t dirlen)
 {
 	for (int i=0; i<arr.GetSize(); i++) {
 		LPWSTR env = arr[i];
@@ -1457,7 +1457,7 @@ bool AddPathEnv(CArray<LPWSTR>& arr, LPWSTR dir, int dirlen)
 		LPWSTR pp = p;
 		for (; ;) {
 			for (; *p && *p != L';'; p++);
-			int len = p - pp;
+			const size_t len = static_cast<size_t>(p - pp);
 			if (len == dirlen && !_wcsnicmp(pp, dir, dirlen)) {
 				return false;
 			}
@@ -1517,7 +1517,7 @@ EXTERN_C LPWSTR WINAPI GdippEnvironment(DWORD& dwCreationFlags, LPVOID lpEnviron
 #endif
 
 	TCHAR dir[MAX_PATH];
-	int dirlen = GetModuleFileName(GetDLLInstance(), dir, MAX_PATH);
+	size_t dirlen = GetModuleFileName(GetDLLInstance(), dir, MAX_PATH);
 	LPTSTR lpfilename=dir+dirlen;
 	while (lpfilename>dir && *lpfilename!=_T('\\') && *lpfilename!=_T('/')) --lpfilename;
 	*lpfilename = 0;
@@ -1603,7 +1603,8 @@ void DebugOut(const WCHAR* szFormat, ...) {
 	va_list args;
 	va_start(args, szFormat);
 	WCHAR buffer[1024] = { 0 };
-	vswprintf(buffer, szFormat, args);
+	_vsnwprintf_s(buffer, _countof(buffer), _TRUNCATE, szFormat, args);
+	va_end(args);
 	std::wstring fullmsg = L"[MTCore] " + std::wstring(buffer);
 	OutputDebugString(fullmsg.c_str());
 #endif

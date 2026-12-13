@@ -60,7 +60,13 @@ foreach ($arch in $Platform) {
         "/p:SolutionDir=$deps\src\EasyHook/", '/p:PostBuildEventUseInBuild=false',
         '/p:BuildProjectReferences=false'
     )
-    Build-Dependency 'freetype\builds\windows\vc2010\freetype.vcxproj' "freetype$suffix" 'Release Static'
+    $savedCL = $env:CL
+    try {
+        $env:CL = "$savedCL /source-charset:utf-8".Trim()
+        Build-Dependency 'freetype\builds\windows\vc2010\freetype.vcxproj' "freetype$suffix" 'Release Static'
+    } finally {
+        $env:CL = $savedCL
+    }
 
     Push-Location "$deps\src\Detours\src"
     try {

@@ -383,7 +383,7 @@ void FreeTypeFontInfo::Compact()
 void FreeTypeFontInfo::Createlink()
 {
 	CFontFaceNamesEnumerator fn(m_hash.c_str(), m_nFontFamily);
-	std::set<int> linkset;	//链接字体集合，防止重复链接，降低效率
+	std::set<INT_PTR> linkset;	//链接字体集合，防止重复链接，降低效率
 	linkset.insert(m_id);
 	face_id_link[m_linknum] = (FTC_FaceID)m_id;
 	ggo_link[m_linknum++] = m_ggoFont;	//第一个链接一定是自己，不需要获取
@@ -419,7 +419,8 @@ bool FreeTypeFontInfo::EmbeddedBmpExist(int px)
 	if (m_ebmps[px]!=-1)
 		return !!m_ebmps[px];
 	CCriticalSectionLock __lock(CCriticalSectionLock::CS_MANAGER);
-	FTC_ImageTypeRec imgtype={(FTC_FaceID)m_id, px, px, FT_LOAD_DEFAULT};	//构造一个当前大小的imagetype
+	const auto pixels = static_cast<FT_UInt>(px);
+	FTC_ImageTypeRec imgtype = { (FTC_FaceID)m_id, pixels, pixels, FT_LOAD_DEFAULT };	//构造一个当前大小的imagetype
 	FT_Glyph temp_glyph=NULL;
 	FT_UInt gindex = FTC_CMapCache_Lookup(cmap_cache, (FTC_FaceID)m_id, -1, FT_UInt32(L'0'));	//获得0的索引值
 	FTC_ImageCache_Lookup(image_cache, &imgtype, gindex, &temp_glyph, NULL);

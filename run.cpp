@@ -76,7 +76,6 @@ HINSTANCE hinstDLL;
 #include <stddef.h>
 #define GetDLLInstance()	(hinstDLL)
 
-#define _GDIPP_EXE
 #define _GDIPP_RUN_CPP
 //#include "supinfo.h"
 

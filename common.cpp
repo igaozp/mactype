@@ -2,7 +2,7 @@
 
 std::wstring to_utf16le(const std::wstring& input) {
 	std::wstring utf16_string;
-	int len = input.length();
+	const auto len = input.length();
 	char* content = (char*)input.c_str();
 	utf16_string.reserve(len);
 	for (size_t i = 0; i < len; i += 2) {

@@ -313,8 +313,9 @@ void CAlphaBlend::init()
 
 	tbl1[i] = BASE;
 
-	for (i = 0; i <= tbl2.size() - 1; ++i) {
-		tbl2[i] = rconv1(i * (BASE / (tbl2.size() - 1)));
+	const size_t step = BASE / (tbl2.size() - 1);
+	for (size_t j = 0; j < tbl2.size(); ++j) {
+		tbl2[j] = rconv1(static_cast<int>(j * step));
 	}
 
 	const int* table = pSettings->GetTuneTable();

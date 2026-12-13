@@ -174,8 +174,8 @@ static wstring GetExeName(LPCTSTR lpApp, LPTSTR lpCmd)
 			DWORD fa = GetFileAttributes(ret.c_str()); 
 			if (fa!=INVALID_FILE_ATTRIBUTES && fa!=FILE_ATTRIBUTE_DIRECTORY)	//文件是否存在
 			{		
-				int p = ret.find_last_of(_T("\\"));
-				if (p!=-1)
+				const auto p = ret.find_last_of(_T("\\"));
+				if (p != wstring::npos)
 					ret.erase(0, p+1);	//如果有路径就删掉路径
 // 				WriteFile(logfile, ret.c_str(), ret.length()*2, &aa, NULL);
 // 				WriteFile(logfile, _T("\n"), 2, &aa, NULL);
@@ -189,8 +189,8 @@ static wstring GetExeName(LPCTSTR lpApp, LPTSTR lpCmd)
 				DWORD fa = GetFileAttributes(ret.c_str()); 
 				if (fa!=INVALID_FILE_ATTRIBUTES && fa!=FILE_ATTRIBUTE_DIRECTORY)
 				{		
-					int p = ret.find_last_of(_T("\\"));
-					if (p!=-1)
+					const auto p = ret.find_last_of(_T("\\"));
+					if (p != wstring::npos)
 						ret.erase(0, p+1);	//如果有路径就删掉路径
 // 					WriteFile(logfile, ret.c_str(), ret.length()*2, &aa, NULL);
 // 					WriteFile(logfile, _T("\n"), 2, &aa, NULL);
@@ -207,7 +207,7 @@ static wstring GetExeName(LPCTSTR lpApp, LPTSTR lpCmd)
 // 		WriteFile(logfile, L"lpCmd=", 10, &aa, NULL);
 // 		WriteFile(logfile, lpCmd, _tcslen(lpCmd)*2, &aa, NULL);
 		ret.assign(lpCmd);
-		int p=0;
+		wstring::size_type p;
 		if ((*lpCmd)==_T('\"'))
 		{
 			ret.erase(0,1);	//删除第一个引号
@@ -215,12 +215,12 @@ static wstring GetExeName(LPCTSTR lpApp, LPTSTR lpCmd)
 		}
 		else
 			p=ret.find_first_of(_T(" "));
-		if (p>0)
+		if (p != wstring::npos && p > 0)
 			ret.resize(p);	//获得Cmd里面的文件名
 // 		WriteFile(logfile, ret.c_str(), ret.length()*2, &aa, NULL);
 // 		WriteFile(logfile, _T("\n"), 2, &aa, NULL);
 		p = ret.find_last_of(_T("\\"));
-		if (p>0)
+		if (p != wstring::npos && p > 0)
 			ret.erase(0, p+1);	//如果有路径就删掉路径
 // 		WriteFile(logfile, ret.c_str(), ret.length()*2, &aa, NULL);
 // 		WriteFile(logfile, _T("\n"), 2, &aa, NULL);

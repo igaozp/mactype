@@ -411,7 +411,7 @@ ret:
 BOOL AddEasyHookEnv()
 {
 	TCHAR dir[MAX_PATH];
-	int dirlen = GetModuleFileName(GetDLLInstance(), dir, MAX_PATH);
+	size_t dirlen = GetModuleFileName(GetDLLInstance(), dir, MAX_PATH);
 	LPTSTR lpfilename=dir+dirlen;
 	while (lpfilename>dir && *lpfilename!=_T('\\') && *lpfilename!=_T('/')) --lpfilename;
 	*lpfilename = 0;

@@ -101,7 +101,7 @@ LPTSTR WINAPI PathAddBackslash(LPTSTR pszPath)
 		return NULL;
 	}
 
-	int cch = _tcslen(pszPath);
+	const auto cch = _tcslen(pszPath);
 	if (cch + 1 >= MAX_PATH) {
 		return NULL;
 	}
