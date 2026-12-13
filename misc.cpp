@@ -156,10 +156,13 @@ LPWSTR _StrDupExAtoW(LPCSTR pszMB, int cchMB /*= -1*/, LPWSTR pszStack /*= NULL*
 		return NULL;
 	}
 	if (cchMB == -1) {
-		cchMB = strlen(pszMB);
+		const size_t length = strlen(pszMB);
+		if (length >= INT_MAX)
+			return NULL;
+		cchMB = static_cast<int>(length);
 	}
 	const int cchWC = MultiByteToWideChar(nACP, 0, pszMB, cchMB, NULL, 0);
-	if(cchWC < 0) {
+	if (cchWC == INT_MAX || (!cchWC && cchMB != 0)) {
 		return NULL;
 	}
 

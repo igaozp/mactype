@@ -538,6 +538,7 @@ private:
 	FontMap			m_mfontMap;
 	FullNameMap		m_mfullMap;
 	FontList		m_mfontList;
+	FontList::iterator FontSlot(INT_PTR id);
 	FT_Face*		m_arrFace;
 	int				m_nFaceCount;
 	void Compact();
@@ -582,10 +583,10 @@ public:
 	}
 	FreeTypeFontInfo* AddFont(LPCTSTR lpFaceName, int weight, bool italic, BOOL* bIsFontLoaded = NULL);
 	FreeTypeFontInfo* AddFont(void* lpparams);
-	int  GetFontIdByName(LPCTSTR lpFaceName, int weight, bool italic);
+	INT_PTR GetFontIdByName(LPCTSTR lpFaceName, int weight, bool italic);
 //	LPCTSTR GetFontById(int faceid, int& weight, bool& italic);
 	FreeTypeFontInfo* FindFont(LPCTSTR lpFaceName, int weight, bool italic, bool AddOnFind = true, BOOL* bIsFontLoaded=NULL);
-	FreeTypeFontInfo* FindFont(int faceid);
+	FreeTypeFontInfo* FindFont(INT_PTR faceid);
 	FreeTypeFontInfo* FindFont(void* lpparams);
 
 	bool FontExists(LPCTSTR lpFaceName, int weight, bool italic)

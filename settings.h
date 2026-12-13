@@ -463,6 +463,9 @@ public:
 	int MaxHeight() const { return m_nMaxHeight; }
 	int MinHeight() const { return m_nMinHeight; }
 	int BitmapHeight() const { return m_nBitmapHeight; }
+	bool AllowsBitmap(FT_UInt height) const {
+		return m_nBitmapHeight >= 0 && height <= static_cast<FT_UInt>(m_nBitmapHeight);
+	}
 	int ScreenDpi() const { return m_nScreenDpi;  }
 	int LcdFilter() const { return m_nLcdFilter; }
 	const unsigned char* LcdFilterWeights() const { return m_arrLcdFilterWeights; }

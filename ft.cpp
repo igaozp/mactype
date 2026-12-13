@@ -1664,6 +1664,29 @@ inline bool IsVerticalChar(WCHAR wch) {
 	return true;
 }
 
+static void SetGlyphOrientation(FTC_ImageTypeRec& font, FT_Render_Mode& mode, bool verticalFont, WCHAR ch)
+{
+	const bool vertical = verticalFont && IsVerticalChar(ch);
+	if (vertical) {
+		font.flags |= FT_LOAD_VERTICAL_LAYOUT;
+	} else {
+		if (verticalFont)
+			swap(font.height, font.width);
+		font.flags &= ~FT_LOAD_VERTICAL_LAYOUT;
+	}
+
+	if (mode != FT_RENDER_MODE_LCD && mode != FT_RENDER_MODE_LCD_V)
+		return;
+
+	mode = vertical ? FT_RENDER_MODE_LCD_V : FT_RENDER_MODE_LCD;
+	// LIGHT hinting can also be used with LCD rendering.
+	const auto target = FT_LOAD_TARGET_MODE(font.flags);
+	if (target == FT_RENDER_MODE_LCD || target == FT_RENDER_MODE_LCD_V) {
+		font.flags &= ~(FT_LOAD_TARGET_LCD | FT_LOAD_TARGET_LCD_V);
+		font.flags |= vertical ? FT_LOAD_TARGET_LCD_V : FT_LOAD_TARGET_LCD;
+	}
+}
+
 struct CGGOFont
 {
 	HDC m_hdc;
@@ -1785,7 +1808,6 @@ BOOL ForEachGetGlyphFT(FreeTypeDrawInfo& FTInfo, LPCTSTR lpString, int cbString,
 	FT_UInt previous = 0;
 	WCHAR previouswch = 0;
 	const bool bVertical = lf.lfFaceName[0] == _T('@');
-	bool bLcdMode = render_mode == FT_RENDER_MODE_LCD;
 	bool bLightLcdMode = (AAMode == 4) || (AAMode == 5);
 	ClpDx clpdx(FTInfo.lpDx, FTInfo.params->etoOptions);
 	const bool bWidthGDI32 = true;
@@ -1882,7 +1904,7 @@ BOOL ForEachGetGlyphFT(FreeTypeDrawInfo& FTInfo, LPCTSTR lpString, int cbString,
 				glyph_index = wch;
 				*AAList = AAMode;
 				GetCharWidthI(FTInfo.hdc, wch, 1, (LPWORD)&wch, &gdi32x);	//index的文字必须计算宽度
-				if (FTInfo.font_type.height <= pSettings->BitmapHeight() && pfi->EmbeddedBmpExist(FTInfo.font_type.height))
+				if (pSettings->AllowsBitmap(FTInfo.font_type.height) && pfi->EmbeddedBmpExist(FTInfo.font_type.height))
 				{
 					f_glyph = false;	//使用点阵，不绘图
 					*drState = FT_DRAW_EMBEDDED_BITMAP;	//设置为点阵绘图方式
@@ -1928,7 +1950,7 @@ BOOL ForEachGetGlyphFT(FreeTypeDrawInfo& FTInfo, LPCTSTR lpString, int cbString,
 								case 13: {FTInfo.font_type.height = 15; FTInfo.font_type.width += 2; break; }
 								}
 							}
-							pfi = g_pFTEngine->FindFont((int)FTInfo.font_type.face_id);
+							pfi = g_pFTEngine->FindFont(reinterpret_cast<INT_PTR>(FTInfo.font_type.face_id));
 							if (pfi)
 							{
 								pfs = &pfi->GetFontSettings();
@@ -1978,11 +2000,10 @@ BOOL ForEachGetGlyphFT(FreeTypeDrawInfo& FTInfo, LPCTSTR lpString, int cbString,
 									FTInfo.font_type.flags = FTInfo.font_type.flags & (~FT_LOAD_NO_HINTING)/* | (pfi->FontHasHinting() ? FT_LOAD_DEFAULT : FT_LOAD_FORCE_AUTOHINT)*/;
 
 								AAMode = *AAList/*pfs->GetAntiAliasMode()*/;
-								bLcdMode = render_mode == FT_RENDER_MODE_LCD;
 								bLightLcdMode = (AAMode == 4) || (AAMode == 5);
 								//更新完成
 							}
-							if (FTInfo.font_type.height <= pSettings->BitmapHeight() && pfi->EmbeddedBmpExist(FTInfo.font_type.height))
+							if (pSettings->AllowsBitmap(FTInfo.font_type.height) && pfi->EmbeddedBmpExist(FTInfo.font_type.height))
 							{
 								f_glyph = false;	//使用点阵，不绘图
 								*drState = FT_DRAW_EMBEDDED_BITMAP;	//设置为点阵绘图方式
@@ -2083,29 +2104,7 @@ BOOL ForEachGetGlyphFT(FreeTypeDrawInfo& FTInfo, LPCTSTR lpString, int cbString,
 			}
 
 
-			// 縦横
-			if (bVertical && IsVerticalChar(wch)) {
-				FTInfo.font_type.flags |= FT_LOAD_VERTICAL_LAYOUT;
-				if (bLcdMode) {
-					if ((FTInfo.font_type.flags & FT_LOAD_TARGET_LCD) == FT_LOAD_TARGET_LCD) {
-						FTInfo.font_type.flags &= ~FT_LOAD_TARGET_LCD;
-						FTInfo.font_type.flags |= FT_LOAD_TARGET_LCD_V;
-					}
-					render_mode = FT_RENDER_MODE_LCD_V;
-				}
-			}
-			else {
-				if (bVertical)
-					swap(FTInfo.font_type.height, FTInfo.font_type.width);	//交换无法旋转的文字宽高
-				FTInfo.font_type.flags &= ~FT_LOAD_VERTICAL_LAYOUT;
-				if (bLcdMode) {
-					if (FTInfo.font_type.flags & FT_LOAD_TARGET_LCD_V == FT_LOAD_TARGET_LCD_V) {
-						FTInfo.font_type.flags &= ~FT_LOAD_TARGET_LCD_V;
-						FTInfo.font_type.flags |= FT_LOAD_TARGET_LCD;
-					}
-					render_mode = FT_RENDER_MODE_LCD;
-				}
-			}
+			SetGlyphOrientation(FTInfo.font_type, render_mode, bVertical, wch);
 
 			{
 
@@ -2300,7 +2299,6 @@ BOOL ForEachGetGlyphGGO(FreeTypeDrawInfo& FTInfo, LPCTSTR lpString, int cbString
 	FT_UInt previous = 0;
 	WCHAR previouswch = 0;
 	const bool bVertical = false;
-	bool bLcdMode = render_mode == FT_RENDER_MODE_LCD;
 	bool bLightLcdMode = (AAMode == 4) || (AAMode == 5);
 	ClpDx clpdx(FTInfo.lpDx, FTInfo.params->etoOptions);
 	const bool bWidthGDI32 = pSettings->WidthMode() == SETTING_WIDTHMODE_GDI32;
@@ -2514,29 +2512,7 @@ BOOL ForEachGetGlyphGGO(FreeTypeDrawInfo& FTInfo, LPCTSTR lpString, int cbString
 			}
 
 
-			// 縦横
-			if (bVertical && IsVerticalChar(wch)) {
-				FTInfo.font_type.flags |= FT_LOAD_VERTICAL_LAYOUT;
-				if (bLcdMode) {
-					if (FTInfo.font_type.flags & FT_LOAD_TARGET_LCD == FT_LOAD_TARGET_LCD) {
-						FTInfo.font_type.flags &= ~FT_LOAD_TARGET_LCD;
-						FTInfo.font_type.flags |= FT_LOAD_TARGET_LCD_V;
-					}
-					render_mode = FT_RENDER_MODE_LCD_V;
-				}
-			}
-			else {
-				if (bVertical)
-					swap(FTInfo.font_type.height, FTInfo.font_type.width);	//交换无法旋转的文字宽高
-				FTInfo.font_type.flags &= ~FT_LOAD_VERTICAL_LAYOUT;
-				if (bLcdMode) {
-					if (FTInfo.font_type.flags & FT_LOAD_TARGET_LCD_V == FT_LOAD_TARGET_LCD_V) {
-						FTInfo.font_type.flags &= ~FT_LOAD_TARGET_LCD_V;
-						FTInfo.font_type.flags |= FT_LOAD_TARGET_LCD;
-					}
-					render_mode = FT_RENDER_MODE_LCD;
-				}
-			}
+			SetGlyphOrientation(FTInfo.font_type, render_mode, bVertical, wch);
 
 			CGGOOutlineGlyph ggoog;
 			{
@@ -3152,7 +3128,7 @@ FT_Error face_requester(
 	FT_Error ret = FT_Err_Ok;
 	FT_Face face;
 
-	FreeTypeFontInfo* pfi = g_pFTEngine->FindFont((int)face_id);
+	FreeTypeFontInfo* pfi = g_pFTEngine->FindFont(reinterpret_cast<INT_PTR>(face_id));
 	Assert(pfi);
 	if (!pfi) {
 		return FT_Err_Invalid_Argument;

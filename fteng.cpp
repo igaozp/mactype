@@ -121,18 +121,14 @@ struct DeleteCharFunc : public std::unary_function<FreeTypeCharData*&, void>
 };
 
 template <class T>
-void CompactMap(T& pp, int count, int reduce)
+void CompactMap(T& cache, size_t keep)
 {
 	CCriticalSectionLock __lock(CCriticalSectionLock::CS_FONTCACHE);
-	int reducecount = pp.size() - reduce;
-	T::iterator it= pp.begin();
-	for (int i=0;i<reducecount;i++) //删除超过FREETYPE_GC_COUNTER之后的缓存
-	{
-		//it->second->Erase();
+	while (cache.size() > keep) {
+		auto it = cache.begin();
 		delete it->second;
-		pp.erase(it++);
+		cache.erase(it);
 	}
-	return;
 }
 
 template <class T>
@@ -258,7 +254,7 @@ void FreeTypeFontCache::Compact()
 #ifdef _USE_ARRAY
 	::Compact(m_glyphs, countof(m_glyphs), FREETYPE_GC_COUNTER);
 #else
-	::CompactMap(m_GlyphCache, m_GlyphCache.size(), FREETYPE_GC_COUNTER);
+	::CompactMap(m_GlyphCache, FREETYPE_GC_COUNTER);
 #endif
 	//GlyphCache::const_iterator it=m_GlyphCache.begin();
 }
@@ -374,7 +370,7 @@ void FreeTypeFontInfo::Compact()
 {
 	//TRACE(_T("FreeTypeFontInfo::Compact: %d > %d\n"), m_cache.GetSize(), m_nMaxSizes);
 	ResetGCCounter();
-	::CompactMap(m_cache, m_cache.size(), m_nMaxSizes);
+	::CompactMap(m_cache, m_nMaxSizes);
 	CacheArray::const_iterator it=m_cache.begin();
 	for (;it!=m_cache.end();++it)
 		it->second->Deactive();
@@ -546,17 +542,20 @@ BOOL FreeTypeFontEngine::RemoveFont(LPCWSTR FontName)
 	LOGFONTW* fontarray = GetFontNameFromFile(FontName);
 	LOGFONTW* c_fontarray = fontarray;	//记录原始指针
 	if (!fontarray) return false;
-	FTC_FaceID fid = NULL;
 	BOOL bIsFontLoaded, bIsFontFileLoaded = false;
 	COwnedCriticalSectionLock __lock2(2, COwnedCriticalSectionLock::OCS_DC);	//获取所有权，现在要处理DC，禁止所有绘图函数访问
 	CCriticalSectionLock __lock(CCriticalSectionLock::CS_MANAGER);
 	while (*(char*)fontarray)
 	{
+		CCriticalSectionLock mapLock(CCriticalSectionLock::CS_FONTMAP);
 		bIsFontLoaded = false;
 		FreeTypeFontInfo* result = FindFont(fontarray->lfFaceName, fontarray->lfWeight, !!fontarray->lfItalic, false, &bIsFontLoaded);
 		if (result)
 		{
-			fid = (FTC_FaceID)result->GetId();
+			const INT_PTR id = result->GetId();
+			auto slot = FontSlot(id);
+			if (slot != m_mfontList.end() && *slot == result)
+				*slot = nullptr;
 			if (bIsFontLoaded)	//该字体已经被使用过
 			{
 				RemoveFont(result);	//枚举字体信息全部删除
@@ -565,8 +564,7 @@ BOOL FreeTypeFontEngine::RemoveFont(LPCWSTR FontName)
 			else
 				RemoveThisFont(result, fontarray);
 			CCriticalSectionLock __lock(CCriticalSectionLock::CS_FONTENG);
-			FTC_Manager_RemoveFaceID(cache_man, fid);
-			m_mfontList[(int)fid-1]=NULL;
+			FTC_Manager_RemoveFaceID(cache_man, reinterpret_cast<FTC_FaceID>(id));
 		}
 		fontarray++;
 	}
@@ -731,7 +729,7 @@ FreeTypeFontInfo* FreeTypeFontEngine::AddFont(LPCTSTR lpFaceName, int weight, bo
 	return pfi;
 }
 
-int FreeTypeFontEngine::GetFontIdByName(LPCTSTR lpFaceName, int weight, bool italic)
+INT_PTR FreeTypeFontEngine::GetFontIdByName(LPCTSTR lpFaceName, int weight, bool italic)
 {
 	const FreeTypeFontInfo* pfi = FindFont(lpFaceName, weight, italic);
 	return pfi ? pfi->GetId() : 0;
@@ -806,24 +804,18 @@ FreeTypeFontInfo* FreeTypeFontEngine::FindFont(LPCTSTR lpFaceName, int weight, b
 	return AddFont(lpFaceName, weight, italic, bIsFontLoaded);
 }
 
-FreeTypeFontInfo* FreeTypeFontEngine::FindFont(int faceid)
+FreeTypeFontEngine::FontList::iterator FreeTypeFontEngine::FontSlot(INT_PTR id)
+{
+	if (id <= 0 || static_cast<size_t>(id) > m_mfontList.size())
+		return m_mfontList.end();
+	return m_mfontList.begin() + (id - 1);
+}
+
+FreeTypeFontInfo* FreeTypeFontEngine::FindFont(INT_PTR faceid)
 {
 	CCriticalSectionLock __lock(CCriticalSectionLock::CS_FONTMAP);
-	if (faceid>m_mfontList.size())
-		return NULL;
-	else
-		return m_mfontList[faceid-1];	//存在bug！！！
-	/*
-	FullNameMap::const_iterator iter=m_mfullMap.begin();
-		for(; iter != m_mfullMap.end(); ++iter) {
-			FreeTypeFontInfo* p = iter->second;
-			if (p->GetId() == faceid) {
-				p->SetMruCounter(this);
-				return p;
-			}
-		}
-		return NULL;*/
-	
+	auto slot = FontSlot(faceid);
+	return slot == m_mfontList.end() ? nullptr : *slot;
 }
 
 

@@ -2,6 +2,8 @@
 #ifndef CRC32_H
 #define CRC32_H
 
+#include <stddef.h>
+
 static unsigned int crc32_tab[] = {
 	0x00000000, 0x77073096, 0xee0e612c, 0x990951ba, 0x076dc419, 0x706af48f,
 	0xe963a535, 0x9e6495a3,    0x0edb8832, 0x79dcb8a4, 0xe0d5e91e, 0x97d2d988,
@@ -50,7 +52,7 @@ static unsigned int crc32_tab[] = {
 class crc32
 {
 public:
-	static const unsigned int getCrc32(unsigned int crc, const void *buf, int size) {
+	static unsigned int getCrc32(unsigned int crc, const void *buf, size_t size) {
 		const unsigned char *p;
 		p = (unsigned char *)buf;
 		crc = crc ^ ~0U;

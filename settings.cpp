@@ -401,7 +401,7 @@ float CGdippSettings::_GetFreeTypeProfileFloat(LPCTSTR lpszKey, float fDefault, 
 {
 	wstring names = wstring((LPTSTR)c_szFreeType) + _T("@") + wstring((LPTSTR)m_szexeName);
 	if (m_Config.IsPartExists(names.c_str()) && m_Config[names.c_str()].IsValueExists(lpszKey))
-		return m_Config[names.c_str()][lpszKey].ToInt();
+		return static_cast<float>(m_Config[names.c_str()][lpszKey].ToDouble());
 	else
 	{
 		names = wstring((LPTSTR)c_szGeneral) + _T("@") + wstring((LPTSTR)m_szexeName);
@@ -645,7 +645,10 @@ SKIP:
 												lpszFile);
 	m_nCacheMaxFaces = _GetFreeTypeProfileInt(_T("CacheMaxFaces"), 64, lpszFile);
 	m_nCacheMaxFaces = m_nCacheMaxFaces > 64 ? m_nCacheMaxFaces : 64;
-	m_nCacheMaxSizes = _GetFreeTypeProfileInt(_T("CacheMaxSizes"), 1200, lpszFile);
+	constexpr int defaultCacheSizes = 1200;
+	m_nCacheMaxSizes = _GetFreeTypeProfileInt(_T("CacheMaxSizes"), defaultCacheSizes, lpszFile);
+	if (m_nCacheMaxSizes < 0)
+		m_nCacheMaxSizes = defaultCacheSizes;
 	m_nCacheMaxBytes = _GetFreeTypeProfileInt(_T("CacheMaxBytes"), 10485760, lpszFile);
 
 	//parse display affinity string into an integer set
@@ -1648,18 +1651,20 @@ void CFontSubstitutesInfo::initreg()
 	CFontSubstituteData k;
 	CFontSubstituteData v;
 
-	std::vector<WCHAR> name(0x2000);
-	std::vector<WCHAR> value(0x2000);
-	DWORD namesz, valuesz;
-	DWORD regtype;
+	constexpr DWORD capacity = 0x2000;
+	std::vector<WCHAR> name(capacity);
+	std::vector<WCHAR> value(capacity + 1);
 
-	for (int i = 0; ; ++i) {
-		namesz = name.size();
-		valuesz = value.size();
-		LONG rc = RegEnumValue(h, i, name.data(), &namesz, 0, &regtype, (LPBYTE)value.data(), &valuesz);
-		if (rc == ERROR_NO_MORE_ITEMS) break;
+	for (DWORD i = 0; ; ++i) {
+		DWORD nameChars = capacity;
+		DWORD valueBytes = capacity * sizeof(WCHAR);
+		DWORD regtype;
+		LONG rc = RegEnumValue(h, i, name.data(), &nameChars, nullptr, &regtype,
+			reinterpret_cast<LPBYTE>(value.data()), &valueBytes);
+		if (rc == ERROR_MORE_DATA) continue;
 		if (rc != ERROR_SUCCESS) break;
-		if (regtype != REG_SZ) continue;
+		if (regtype != REG_SZ || valueBytes % sizeof(WCHAR) != 0) continue;
+		value[valueBytes / sizeof(WCHAR)] = L'\0';
 
 		if (k.initnocheck(name.data()) && v.init(value.data())) {	// init k and v (k is a virtual font)
 			int pos = FindKey(v);
